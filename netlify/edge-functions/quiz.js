@@ -1,6 +1,4 @@
 
-Copy
-
 export default async (request, context) => {
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
