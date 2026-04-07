@@ -938,7 +938,8 @@ answer is 0-indexed (0=A,1=B,2=C,3=D). Make wrong answers plausible.`;
     const res=await fetch('/api/quiz',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({messages:[{role:'user',content:prompt}]})
+      body:JSON.stringify({messages:[{role:'user',content:prompt}]})
+    });
     if(!res.ok) throw new Error('API '+res.status);
     const data=await res.json();
     const raw=data.content.find(b=>b.type==='text')?.text||'';
