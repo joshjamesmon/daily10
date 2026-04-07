@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAILY10.NET — TODAY'S TRIVIA</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Press Start 2P', monospace;
+  background: #0a0a1a;
+  min-height: 100vh;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 1.5rem 1rem 3rem;
+  background-image:
+    linear-gradient(rgba(0,255,128,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,128,0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.wrap { width: 100%; max-width: 680px; }
+
+/* HEADER */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1.5rem; padding-bottom: 1rem;
+  border-bottom: 4px solid #00ff80;
+}
+.logo { font-size: 18px; color: #ffdd00; text-shadow: 3px 3px 0 #664400; letter-spacing: 2px; }
+.logo span { color: #ff4444; text-shadow: 3px 3px 0 #660000; }
+.header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.streak-display {
+  font-size: 7px; color: #ff8800;
+  border: 2px solid #ff8800; padding: 5px 9px;
+  background: rgba(255,136,0,0.08);
+  display: flex; align-items: center; gap: 5px;
+}
+.streak-display.cold { color: #444; border-color: #333; background: transparent; }
+.date-pill { font-size: 7px; color: #00ff80; border: 2px solid #00ff80; padding: 5px 9px; background: rgba(0,255,128,0.06); }
+
+/* DOTS */
+.dots-row { display: flex; gap: 5px; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+.dots-label { font-size: 7px; color: #444; margin-right: 4px; }
+.dot { width: 14px; height: 14px; background: #1a1a2e; border: 2px solid #333; flex-shrink: 0; }
+.dot.correct { background: #00ff80; border-color: #00cc66; box-shadow: 0 0 5px #00ff80; }
+.dot.wrong   { background: #ff4444; border-color: #cc0000; box-shadow: 0 0 5px #ff4444; }
+.dot.active  { background: #ffdd00; border-color: #cc9900; box-shadow: 0 0 5px #ffdd00; animation: blink 0.6s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* PROGRESS */
+.progress-wrap { margin-bottom: 1.25rem; }
+.progress-track { background: #111; border: 3px solid #333; height: 18px; margin-bottom: 6px; overflow: hidden; }
+.progress-fill {
+  background: repeating-linear-gradient(90deg, #ffdd00 0px, #ffdd00 14px, #cc9900 14px, #cc9900 18px);
+  height: 100%; transition: width 0.4s steps(10);
+  box-shadow: 0 0 8px rgba(255,221,0,0.4);
+}
+.progress-label { font-size: 8px; color: #555; letter-spacing: 1px; }
+
+/* CARD */
+.card { background: #0d1b2a; border: 4px solid #1a4a7a; padding: 1.5rem; margin-bottom: 1rem; }
+.category { font-size: 8px; color: #00ccff; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1rem; text-shadow: 0 0 6px rgba(0,204,255,0.5); }
+.question { font-size: 13px; color: #fff; line-height: 1.85; margin-bottom: 1.5rem; }
+
+/* OPTIONS */
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  background: #111827; border: 3px solid #2a3a5a;
+  padding: 13px 16px; text-align: left; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; font-size: 10px; color: #aabbd6;
+  display: flex; align-items: center; gap: 14px; line-height: 1.6;
+}
+.opt:hover:not(:disabled) { border-color: #00ccff; background: #0d2240; color: #fff; }
+.opt.correct { border-color: #00ff80; background: #081a0e; color: #00ff80; }
+.opt.wrong   { border-color: #ff4444; background: #1a0808; color: #ff8888; }
+.opt:disabled { cursor: default; }
+.opt-letter {
+  width: 26px; height: 26px; border: 2px solid #3a4a6a;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: #445566; flex-shrink: 0;
+}
+.opt.correct .opt-letter { border-color: #00ff80; color: #00ff80; }
+.opt.wrong   .opt-letter { border-color: #ff4444; color: #ff4444; }
+.opt:hover:not(:disabled) .opt-letter { border-color: #00ccff; color: #00ccff; }
+.explanation {
+  display: none; font-size: 8px; color: #7799bb;
+  background: #060e18; border: 2px solid #1a3a5a; border-left: 4px solid #00ccff;
+  padding: 12px 14px; margin-top: 14px; line-height: 2; letter-spacing: 0.5px;
+}
+
+/* NAV */
+.nav { display: flex; justify-content: flex-end; margin-top: 0.75rem; }
+.btn-next {
+  background: #ffdd00; color: #000; border: none;
+  padding: 14px 24px; font-family: 'Press Start 2P', monospace;
+  font-size: 10px; cursor: pointer; letter-spacing: 1px;
+  box-shadow: 4px 4px 0 #664400;
+}
+.btn-next:hover  { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 #664400; }
+.btn-next:active { transform: translate(3px,3px);   box-shadow: 1px 1px 0 #664400; }
+.btn-next:disabled { opacity: 0.3; cursor: default; transform: none; }
+
+/* LOADING */
+.loading { text-align: center; padding: 4rem 1rem; }
+.pixel-spinner { width: 36px; height: 36px; border: 4px solid #1a3a5a; border-top-color: #00ff80; margin: 0 auto 1.5rem; animation: spin 0.6s steps(8) infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { color: #00ff80; font-size: 8px; letter-spacing: 2px; animation: blink 1s step-end infinite; }
+
+/* RESULTS */
+.results { background: #0d1b2a; border: 4px solid #1a4a7a; padding: 2rem; text-align: center; }
+.results-banner { font-size: 10px; padding: 12px; letter-spacing: 2px; margin: -2rem -2rem 1.5rem; }
+.banner-disaster { background: #8b0000; color: #ffaaaa; box-shadow: 0 4px 0 #440000; }
+.banner-bad      { background: #3a2a00; color: #ffcc44; box-shadow: 0 4px 0 #1a1200; }
+.banner-ok       { background: #002244; color: #44aaff; box-shadow: 0 4px 0 #001122; }
+.banner-good     { background: #003300; color: #00ff80; box-shadow: 0 4px 0 #001100; }
+.banner-perfect  { animation: rainbow 0.4s steps(1) infinite; }
+@keyframes rainbow {
+  0%  { background:#8b0000; color:#ffaaaa; }
+  16% { background:#664400; color:#ffcc44; }
+  33% { background:#665500; color:#ffff00; }
+  50% { background:#006600; color:#00ff80; }
+  66% { background:#004466; color:#00ccff; }
+  83% { background:#440066; color:#cc88ff; }
+}
+
+/* SCENE STAGE */
+.scene-stage { margin: 0 auto 1.5rem; width: 100%; background: #000; border: 4px solid #333; overflow: hidden; }
+.scene-caption {
+  background: #000; color: #ffdd00; font-size: 8px;
+  padding: 10px 12px; border-top: 2px solid #2a2000;
+  letter-spacing: 1px; line-height: 1.8; font-style: italic;
+}
+
+/* SCORE */
+.score-box {
+  display: inline-block; background: #000;
+  border: 4px solid #ffdd00; padding: 0.75rem 2rem;
+  box-shadow: 5px 5px 0 #664400; margin-bottom: 1rem;
+}
+.score-big   { font-size: 40px; color: #ffdd00; text-shadow: 3px 3px 0 #664400; line-height: 1; }
+.score-denom { font-size: 16px; color: #886600; }
+.score-lbl   { font-size: 7px; color: #555; margin-top: 4px; letter-spacing: 2px; }
+
+/* TITLE BADGE */
+.title-badge { display: inline-block; font-size: 9px; padding: 8px 16px; margin-bottom: 1rem; border: 3px solid; letter-spacing: 2px; }
+.result-sub  { font-size: 8px; color: #444; letter-spacing: 1px; margin-bottom: 1.25rem; }
+
+/* STREAK */
+.streak-section { margin-bottom: 1.25rem; }
+.streak-box-big { background: #1a0e00; border: 3px solid #ff8800; padding: 1rem; display: inline-block; box-shadow: 4px 4px 0 #662200; }
+.streak-box-big.dead { border-color: #333; background: #111; box-shadow: 4px 4px 0 #111; }
+.streak-num      { font-size: 34px; color: #ff8800; text-shadow: 3px 3px 0 #662200; line-height: 1; }
+.streak-num.dead { color: #333; text-shadow: none; }
+.streak-txt      { font-size: 8px; color: #884400; margin-top: 4px; }
+.streak-txt.dead { color: #333; }
+
+/* SHARE */
+.share-box { background: #060e18; border: 3px solid #1a3a5a; border-left: 5px solid #00ccff; padding: 1rem; margin-bottom: 1.25rem; text-align: left; }
+.share-ttl  { font-size: 8px; color: #00ccff; letter-spacing: 2px; margin-bottom: 10px; }
+.share-copy { font-size: 8px; color: #7799bb; line-height: 1.9; font-family: monospace; white-space: pre-wrap; margin-bottom: 12px; }
+.share-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn-x      { background: #000; color: #fff; border: 3px solid #fff; padding: 10px 14px; font-family: 'Press Start 2P', monospace; font-size: 8px; cursor: pointer; box-shadow: 3px 3px 0 #444; letter-spacing: 1px; }
+.btn-x:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 #444; }
+.btn-sms    { background: #00aa33; color: #000; border: 3px solid #00ff55; padding: 10px 14px; font-family: 'Press Start 2P', monospace; font-size: 8px; cursor: pointer; box-shadow: 3px 3px 0 #005522; letter-spacing: 1px; }
+.btn-sms:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 #005522; }
+.btn-cp     { background: transparent; color: #555; border: 3px solid #333; padding: 10px 14px; font-family: 'Press Start 2P', monospace; font-size: 8px; cursor: pointer; box-shadow: 3px 3px 0 #1a1a1a; letter-spacing: 1px; }
+.btn-cp:hover { border-color: #666; color: #888; }
+
+.btn-review { background: transparent; color: #555; border: 3px solid #2a2a2a; padding: 12px; font-family: 'Press Start 2P', monospace; font-size: 8px; cursor: pointer; box-shadow: 3px 3px 0 #111; letter-spacing: 1px; display: block; width: 100%; text-align: center; margin-bottom: 1rem; }
+.btn-review:hover { border-color: #ffdd00; color: #ffdd00; }
+.next-lbl { font-size: 7px; color: #2a2a2a; letter-spacing: 1px; }
+
+/* REVIEW */
+.review-ttl { font-size: 11px; color: #ffdd00; text-shadow: 2px 2px 0 #664400; margin-bottom: 1rem; }
+.r-item     { background: #0d1b2a; border: 3px solid #1a3a5a; padding: 1rem; margin-bottom: 10px; }
+.r-cat      { font-size: 7px; color: #00ccff; letter-spacing: 2px; margin-bottom: 6px; }
+.r-q        { font-size: 10px; color: #ccd6f6; line-height: 1.7; margin-bottom: 8px; }
+.r-ans      { font-size: 8px; line-height: 1.6; margin-bottom: 2px; }
+.r-ok       { font-size: 8px; color: #00ff80; line-height: 1.6; }
+.r-exp      { font-size: 8px; color: #334455; line-height: 1.7; margin-top: 6px; border-top: 1px solid #1a2a3a; padding-top: 6px; }
+
+.error { text-align: center; padding: 2rem; color: #ff4444; font-size: 9px; line-height: 2.2; }
+
+body::after {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+  pointer-events: none; z-index: 9999;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="logo">DAILY<span>10</span>.NET</div>
+    <div class="header-right">
+      <div class="streak-display cold" id="streakDisplay">
+        <span style="font-size:12px">🔥</span>
+        <span id="streakNum">0 DAY STREAK</span>
+      </div>
+      <div class="date-pill" id="datePill"></div>
+    </div>
+  </div>
+  <div id="app">
+    <div class="loading"><div class="pixel-spinner"></div><div class="loading-text">LOADING TODAY'S QUIZ...</div></div>
+  </div>
+</div>
+
+<script>
+// ─── DATE / WEEK ────────────────────────────────────────────
+const today   = new Date();
+const DATE_KEY = `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`;
+const WEEK_NUM = Math.floor((today - new Date(today.getFullYear(),0,1)) / 604800000);
+document.getElementById('datePill').textContent =
+  today.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}).toUpperCase();
+
+// ─── STREAK ─────────────────────────────────────────────────
+function getStreak(){ try{ return JSON.parse(localStorage.getItem('d10_streak')||'{"count":0,"lastDate":""}'); }catch(e){ return {count:0,lastDate:''}; } }
+function saveStreak(o){ localStorage.setItem('d10_streak',JSON.stringify(o)); }
+function yest(){ const d=new Date(); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function refreshStreakDisplay(){
+  const s=getStreak();
+  const el=document.getElementById('streakDisplay');
+  const n=document.getElementById('streakNum');
+  if(!el||!n) return;
+  if(s.count>0){ el.classList.remove('cold'); n.textContent=`${s.count} DAY STREAK`; }
+  else{ el.classList.add('cold'); n.textContent='0 DAY STREAK'; }
+}
+refreshStreakDisplay();
+
+// ─── SCENES ─────────────────────────────────────────────────
+const SCENES = {
+
+  disaster: [
+    { caption:'"BRING OUT THE POOPER SCOOPER!" — The fans have spoken.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#1a0800">
+        <rect x="0" y="95" width="420" height="105" fill="#2a1200"/>
+        <rect x="0" y="90" width="420" height="12" fill="#3a1a00"/>
+        <rect x="0" y="125" width="420" height="7" fill="#331100"/>
+        <rect x="0" y="156" width="420" height="7" fill="#331100"/>
+        <g fill="#c8a07a">
+          <rect x="8" y="62" width="16" height="16" rx="8"/><rect x="36" y="57" width="16" height="16" rx="8"/>
+          <rect x="64" y="64" width="16" height="16" rx="8"/><rect x="92" y="59" width="16" height="16" rx="8"/>
+          <rect x="120" y="66" width="16" height="16" rx="8"/><rect x="148" y="60" width="16" height="16" rx="8"/>
+          <rect x="176" y="63" width="16" height="16" rx="8"/><rect x="204" y="58" width="16" height="16" rx="8"/>
+          <rect x="232" y="65" width="16" height="16" rx="8"/><rect x="260" y="61" width="16" height="16" rx="8"/>
+          <rect x="288" y="67" width="16" height="16" rx="8"/><rect x="316" y="56" width="16" height="16" rx="8"/>
+          <rect x="344" y="63" width="16" height="16" rx="8"/><rect x="372" y="59" width="16" height="16" rx="8"/>
+          <rect x="400" y="64" width="16" height="16" rx="8"/>
+        </g>
+        <g fill="none" stroke="#880000" stroke-width="2">
+          <path d="M12 76 Q20 83 28 76"/><path d="M40 71 Q48 78 56 71"/>
+          <path d="M96 73 Q104 80 112 73"/><path d="M208 72 Q216 79 224 72"/>
+          <path d="M264 75 Q272 82 280 75"/><path d="M320 70 Q328 77 336 70"/>
+          <path d="M376 73 Q384 80 392 73"/>
+        </g>
+        <rect x="95" y="12" width="230" height="46" fill="#ffdd00" rx="3"/>
+        <rect x="98" y="15" width="224" height="40" fill="#ffcc00" rx="2"/>
+        <text x="210" y="33" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11" fill="#8b0000">BRING OUT THE</text>
+        <text x="210" y="49" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11" fill="#8b0000">POOPER SCOOPER!</text>
+        <rect x="112" y="55" width="5" height="22" fill="#c8a07a"/>
+        <rect x="303" y="55" width="5" height="22" fill="#c8a07a"/>
+        <text x="22"  y="44" font-family="monospace" font-size="9" fill="#ff4444" opacity="0.9">BOO!</text>
+        <text x="340" y="38" font-family="monospace" font-size="9" fill="#ff4444" opacity="0.9">BOO!</text>
+        <text x="390" y="54" font-family="monospace" font-size="8" fill="#ff6666" opacity="0.6">BOO!</text>
+      </svg>`
+    },
+    { caption:'"Juuust a bit outside." Close. Not nearly close enough.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#001a33">
+        <rect x="0" y="130" width="420" height="70" fill="#0a3a0a"/>
+        <rect x="0" y="0" width="420" height="130" fill="#001122"/>
+        <rect x="30" y="8" width="8" height="40" fill="#444"/><rect x="24" y="6" width="20" height="8" fill="#666"/><rect x="22" y="4" width="24" height="4" fill="#ffff88" opacity="0.9"/>
+        <rect x="382" y="8" width="8" height="40" fill="#444"/><rect x="376" y="6" width="20" height="8" fill="#666"/><rect x="374" y="4" width="24" height="4" fill="#ffff88" opacity="0.9"/>
+        <ellipse cx="210" cy="150" rx="30" ry="10" fill="#8b6914"/>
+        <g transform="translate(185,80)">
+          <rect x="15" y="30" width="20" height="30" fill="#cc2200"/>
+          <rect x="17" y="14" width="16" height="18" fill="#d4a47a" rx="2"/>
+          <rect x="15" y="10" width="20" height="8" fill="#cc2200"/>
+          <rect x="12" y="14" width="26" height="5" fill="#aa1a00"/>
+          <rect x="35" y="32" width="30" height="8" fill="#d4a47a"/>
+          <rect x="63" y="28" width="10" height="12" fill="#d4a47a"/>
+          <circle cx="95" cy="24" r="6" fill="#fff"/>
+          <path d="M91 22 Q95 18 99 22" fill="none" stroke="#cc4444" stroke-width="1.5"/>
+          <path d="M91 26 Q95 30 99 26" fill="none" stroke="#cc4444" stroke-width="1.5"/>
+          <rect x="16" y="58" width="8" height="20" fill="#1a1a44"/>
+          <rect x="26" y="58" width="8" height="20" fill="#1a1a44"/>
+        </g>
+        <rect x="80" y="14" width="260" height="34" fill="#000" rx="3"/>
+        <text x="210" y="28" text-anchor="middle" font-family="monospace" font-size="8" fill="#ffdd00">"Juuuust a bit outside."</text>
+        <text x="210" y="42" text-anchor="middle" font-family="monospace" font-size="7" fill="#666">— Harry Doyle, Major League</text>
+        <path d="M248 90 Q310 30 338 55" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.35"/>
+      </svg>`
+    }
+  ],
+
+  mediocre: [
+    { caption:'Al Bundy, hand in waistband, beer in hand. Zero expression. Neither are we.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#100800">
+        <rect x="0" y="148" width="420" height="52" fill="#1a1000"/>
+        <rect x="55" y="106" width="310" height="82" fill="#5a3518" rx="4"/>
+        <rect x="55" y="104" width="310" height="18" fill="#6a4528" rx="3"/>
+        <rect x="55" y="104" width="28" height="84" fill="#6a4528" rx="3"/>
+        <rect x="337" y="104" width="28" height="84" fill="#6a4528" rx="3"/>
+        <rect x="88" y="120" width="88" height="56" fill="#7a5030" rx="3"/>
+        <rect x="188" y="120" width="88" height="56" fill="#7a5030" rx="3"/>
+        <g transform="translate(140,50)">
+          <rect x="10" y="46" width="46" height="42" fill="#8b2020"/>
+          <rect x="14" y="46" width="5" height="42" fill="#cc4444"/>
+          <rect x="22" y="46" width="5" height="42" fill="#cc4444"/>
+          <rect x="30" y="46" width="5" height="42" fill="#cc4444"/>
+          <rect x="14" y="18" width="36" height="30" fill="#d4a07a" rx="2"/>
+          <rect x="14" y="14" width="36" height="9" fill="#2a1800"/>
+          <rect x="20" y="26" width="7" height="5" fill="#fff"/>
+          <rect x="37" y="26" width="7" height="5" fill="#fff"/>
+          <rect x="22" y="27" width="3" height="4" fill="#1a1a00"/>
+          <rect x="39" y="27" width="3" height="4" fill="#1a1a00"/>
+          <rect x="22" y="40" width="22" height="3" fill="#7a3a1a"/>
+          <rect x="-8" y="64" width="20" height="9" fill="#d4a07a"/>
+          <rect x="-12" y="72" width="15" height="13" fill="#d4a07a"/>
+          <rect x="54" y="58" width="15" height="22" fill="#cc8800"/>
+          <rect x="56" y="56" width="11" height="5" fill="#aaa"/>
+          <text x="57" y="71" font-family="monospace" font-size="6" fill="#fff">BEER</text>
+          <rect x="11" y="88" width="14" height="28" fill="#334"/>
+          <rect x="29" y="88" width="14" height="28" fill="#334"/>
+        </g>
+        <rect x="0" y="56" width="56" height="46" fill="#001133"/>
+        <rect x="3" y="60" width="50" height="38" fill="#0033aa" opacity="0.4"/>
+        <text x="28" y="84" text-anchor="middle" font-family="monospace" font-size="7" fill="#4488ff">TV</text>
+        <rect x="236" y="24" width="158" height="46" fill="#111" rx="3"/>
+        <text x="315" y="43" text-anchor="middle" font-family="monospace" font-size="8" fill="#777">"Whatever."</text>
+        <text x="315" y="60" text-anchor="middle" font-family="monospace" font-size="7" fill="#444">— Al Bundy</text>
+        <polygon points="248,70 234,88 262,70" fill="#111"/>
+      </svg>`
+    },
+    { caption:'"Shooter\'s gonna Shooter." He is pointing directly at you.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#001a00">
+        <rect x="0" y="140" width="420" height="60" fill="#1a4a1a"/>
+        <rect x="0" y="136" width="420" height="10" fill="#22aa22" opacity="0.4"/>
+        <rect x="0" y="0" width="420" height="140" fill="#000d1a"/>
+        <g transform="translate(148,52)">
+          <rect x="30" y="40" width="40" height="50" fill="#cc4400"/>
+          <rect x="34" y="16" width="32" height="28" fill="#d4a47a" rx="4"/>
+          <rect x="40" y="36" width="20" height="4" fill="#d4a47a"/>
+          <rect x="42" y="32" width="16" height="6" fill="#8b4513"/>
+          <rect x="44" y="33" width="12" height="4" fill="#ffaaaa"/>
+          <rect x="39" y="22" width="6" height="4" fill="#fff"/>
+          <rect x="55" y="22" width="6" height="4" fill="#fff"/>
+          <rect x="41" y="23" width="3" height="3" fill="#1a1a00"/>
+          <rect x="57" y="23" width="3" height="3" fill="#1a1a00"/>
+          <rect x="34" y="12" width="32" height="8" fill="#8b6914"/>
+          <rect x="70" y="45" width="50" height="10" fill="#cc4400"/>
+          <rect x="118" y="43" width="12" height="8" fill="#d4a47a"/>
+          <rect x="128" y="44" width="16" height="6" fill="#d4a47a"/>
+          <rect x="32" y="90" width="16" height="30" fill="#cc8844"/>
+          <rect x="52" y="90" width="16" height="30" fill="#cc8844"/>
+          <rect x="28" y="118" width="22" height="8" fill="#fff"/>
+          <rect x="48" y="118" width="22" height="8" fill="#fff"/>
+        </g>
+        <text x="296" y="100" font-family="monospace" font-size="28" fill="#ffdd00">→</text>
+        <rect x="332" y="74" width="62" height="36" fill="#ff0000" rx="2"/>
+        <text x="363" y="97" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="#fff">YOU</text>
+        <text x="50" y="50" font-family="monospace" font-size="20" fill="#ffdd00" opacity="0.25">★</text>
+        <text x="370" y="40" font-family="monospace" font-size="16" fill="#ffdd00" opacity="0.18">★</text>
+      </svg>`
+    }
+  ],
+
+  decent: [
+    { caption:'One guy. Slow clap. Reluctant respect. You earned... something.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#000810">
+        <rect x="0" y="72" width="420" height="128" fill="#111822"/>
+        <g opacity="0.35">
+          <rect x="0" y="74" width="420" height="13" fill="#1a2233"/>
+          <rect x="0" y="91" width="420" height="13" fill="#1a2233"/>
+          <rect x="0" y="108" width="420" height="13" fill="#1a2233"/>
+          <rect x="0" y="125" width="420" height="13" fill="#1a2233"/>
+          <rect x="0" y="142" width="420" height="13" fill="#1a2233"/>
+          <rect x="0" y="159" width="420" height="13" fill="#1a2233"/>
+          <rect x="0" y="176" width="420" height="13" fill="#1a2233"/>
+        </g>
+        <g fill="#1a2a3a" opacity="0.7">
+          <rect x="8" y="76" width="11" height="9" rx="1"/><rect x="28" y="76" width="11" height="9" rx="1"/>
+          <rect x="56" y="76" width="11" height="9" rx="1"/><rect x="84" y="93" width="11" height="9" rx="1"/>
+          <rect x="148" y="93" width="11" height="9" rx="1"/><rect x="244" y="76" width="11" height="9" rx="1"/>
+          <rect x="306" y="76" width="11" height="9" rx="1"/><rect x="358" y="93" width="11" height="9" rx="1"/>
+          <rect x="396" y="76" width="11" height="9" rx="1"/>
+        </g>
+        <rect x="0" y="0" width="420" height="72" fill="#000508" opacity="0.9"/>
+        <text x="210" y="30" text-anchor="middle" font-family="monospace" font-size="8" fill="#223" opacity="0.8">[ STADIUM — MOSTLY EMPTY ]</text>
+        <ellipse cx="210" cy="68" rx="58" ry="7" fill="#ffff88" opacity="0.06"/>
+        <g transform="translate(182,38)">
+          <rect x="16" y="40" width="26" height="34" fill="#4466aa"/>
+          <rect x="18" y="18" width="22" height="24" fill="#c8a07a" rx="2"/>
+          <rect x="18" y="14" width="22" height="8" fill="#3a2808"/>
+          <rect x="22" y="26" width="6" height="4" fill="#fff"/><rect x="34" y="26" width="6" height="4" fill="#fff"/>
+          <rect x="24" y="27" width="3" height="3" fill="#1a1a00"/><rect x="36" y="27" width="3" height="3" fill="#1a1a00"/>
+          <rect x="24" y="36" width="10" height="3" fill="#9a6633" rx="1"/>
+          <rect x="2" y="48" width="16" height="7" fill="#c8a07a"/>
+          <rect x="40" y="48" width="16" height="7" fill="#c8a07a"/>
+          <rect x="16" y="46" width="26" height="11" fill="#c8a07a" rx="2"/>
+          <rect x="18" y="74" width="9" height="20" fill="#334"/>
+          <rect x="31" y="74" width="9" height="20" fill="#334"/>
+        </g>
+        <text x="210" y="26" text-anchor="middle" font-family="monospace" font-size="10" fill="#ffdd00" opacity="0.55">clap.</text>
+        <text x="175" y="34" text-anchor="middle" font-family="monospace" font-size="8" fill="#ffdd00" opacity="0.28">clap.</text>
+        <text x="248" y="34" text-anchor="middle" font-family="monospace" font-size="8" fill="#ffdd00" opacity="0.28">clap.</text>
+      </svg>`
+    },
+    { caption:'"Coach, I just want to say... good effort." That\'s it. That\'s all you get.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0a0d14">
+        <rect x="0" y="0" width="420" height="200" fill="#0a0d14"/>
+        <rect x="0" y="155" width="420" height="45" fill="#1a1200"/>
+        <rect x="0" y="148" width="420" height="10" fill="#2a1e00"/>
+        <rect x="40" y="50" width="340" height="100" fill="#0f1a28" rx="4"/>
+        <rect x="40" y="50" width="340" height="14" fill="#1a2a44" rx="4"/>
+        <rect x="40" y="50" width="8" height="100" fill="#1a2a44" rx="3"/>
+        <rect x="372" y="50" width="8" height="100" fill="#1a2a44" rx="3"/>
+        <g transform="translate(60,70)">
+          <rect x="20" y="36" width="36" height="44" fill="#cc2200"/>
+          <rect x="24" y="36" width="5" height="44" fill="#aa1a00"/>
+          <rect x="26" y="36" width="8" height="14" fill="#fff" opacity="0.8"/>
+          <rect x="22" y="14" width="28" height="26" fill="#c8905a" rx="2"/>
+          <rect x="20" y="10" width="32" height="10" fill="#cc2200"/>
+          <rect x="18" y="14" width="36" height="5" fill="#aa1a00"/>
+          <rect x="26" y="20" width="7" height="5" fill="#fff"/>
+          <rect x="38" y="20" width="7" height="5" fill="#fff"/>
+          <rect x="28" y="21" width="3" height="4" fill="#1a1a00"/>
+          <rect x="40" y="21" width="3" height="4" fill="#1a1a00"/>
+          <rect x="28" y="32" width="14" height="3" fill="#7a3a1a" rx="1"/>
+          <rect x="56" y="44" width="30" height="8" fill="#c8905a"/>
+          <rect x="84" y="42" width="12" height="12" fill="#c8905a" rx="2"/>
+          <rect x="20" y="80" width="12" height="28" fill="#1a1a44"/>
+          <rect x="38" y="80" width="12" height="28" fill="#1a1a44"/>
+          <rect x="16" y="106" width="18" height="8" fill="#111"/>
+          <rect x="34" y="106" width="18" height="8" fill="#111"/>
+        </g>
+        <rect x="170" y="52" width="210" height="52" fill="#ffdd00" rx="3"/>
+        <rect x="173" y="55" width="204" height="46" fill="#ffee44" rx="2"/>
+        <polygon points="170,80 152,95 178,80" fill="#ffdd00"/>
+        <text x="275" y="75" text-anchor="middle" font-family="monospace" font-size="9" fill="#333">"Good effort.</text>
+        <text x="275" y="91" text-anchor="middle" font-family="monospace" font-size="9" fill="#333">I guess."</text>
+      </svg>`
+    }
+  ],
+
+  strong: [
+    { caption:'Wild Thing. Walk-in music hits. The crowd absolutely loses it.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#000810">
+        <rect x="0" y="0" width="420" height="132" fill="#000810"/>
+        <rect x="18" y="5" width="9" height="46" fill="#555"/><rect x="12" y="3" width="21" height="9" fill="#666"/><ellipse cx="22" cy="6" rx="17" ry="5" fill="#ffffcc" opacity="0.85"/>
+        <rect x="393" y="5" width="9" height="46" fill="#555"/><rect x="387" y="3" width="21" height="9" fill="#666"/><ellipse cx="398" cy="6" rx="17" ry="5" fill="#ffffcc" opacity="0.85"/>
+        <g fill="#c8a07a">
+          <rect x="4" y="84" width="14" height="14" rx="7"/><rect x="28" y="79" width="14" height="14" rx="7"/>
+          <rect x="52" y="86" width="14" height="14" rx="7"/><rect x="76" y="81" width="14" height="14" rx="7"/>
+          <rect x="100" y="84" width="14" height="14" rx="7"/><rect x="124" y="78" width="14" height="14" rx="7"/>
+          <rect x="270" y="82" width="14" height="14" rx="7"/><rect x="294" y="77" width="14" height="14" rx="7"/>
+          <rect x="318" y="85" width="14" height="14" rx="7"/><rect x="342" y="80" width="14" height="14" rx="7"/>
+          <rect x="366" y="84" width="14" height="14" rx="7"/><rect x="395" y="78" width="14" height="14" rx="7"/>
+        </g>
+        <g stroke="#c8a07a" stroke-width="3" stroke-linecap="square">
+          <line x1="11" y1="82" x2="4" y2="68"/><line x1="11" y1="82" x2="18" y2="68"/>
+          <line x1="35" y1="77" x2="28" y2="63"/><line x1="35" y1="77" x2="42" y2="63"/>
+          <line x1="107" y1="82" x2="100" y2="68"/><line x1="107" y1="82" x2="114" y2="68"/>
+          <line x1="349" y1="78" x2="342" y2="64"/><line x1="349" y1="78" x2="356" y2="64"/>
+          <line x1="373" y1="82" x2="366" y2="68"/><line x1="373" y1="82" x2="380" y2="68"/>
+        </g>
+        <g transform="translate(170,62)">
+          <rect x="13" y="42" width="28" height="42" fill="#eee"/>
+          <text x="27" y="64" text-anchor="middle" font-family="monospace" font-size="10" fill="#cc2200">99</text>
+          <rect x="16" y="18" width="22" height="26" fill="#d4a07a" rx="2"/>
+          <rect x="11" y="9" width="29" height="11" fill="#1a1a00"/>
+          <rect x="8" y="5" width="5" height="13" fill="#1a1a00"/><rect x="40" y="5" width="5" height="13" fill="#1a1a00"/>
+          <rect x="17" y="3" width="5" height="11" fill="#1a1a00"/><rect x="33" y="2" width="5" height="13" fill="#1a1a00"/>
+          <rect x="17" y="25" width="9" height="6" fill="#111" rx="2"/>
+          <rect x="28" y="25" width="9" height="6" fill="#111" rx="2"/>
+          <rect x="27" y="27" width="3" height="3" fill="#333"/>
+          <rect x="23" y="37" width="12" height="3" fill="#7a3a1a" rx="1"/>
+          <rect x="42" y="46" width="14" height="12" fill="#7a3a10"/>
+          <rect x="54" y="42" width="10" height="16" fill="#6b3010"/>
+          <rect x="-2" y="70" width="10" height="32" fill="#1a1a44"/>
+          <rect x="22" y="70" width="10" height="28" fill="#1a1a44"/>
+          <rect x="-6" y="100" width="16" height="7" fill="#222"/>
+          <rect x="18" y="96" width="16" height="7" fill="#222"/>
+        </g>
+        <text x="210" y="26" text-anchor="middle" font-family="monospace" font-size="12" fill="#ff4444" opacity="0.9">♪ WILD THING ♪</text>
+        <text x="210" y="44" text-anchor="middle" font-family="monospace" font-size="8" fill="#ffdd00" opacity="0.65">YOU MAKE MY HEART SING</text>
+        <rect x="0" y="132" width="420" height="68" fill="#0a3a0a"/>
+        <rect x="0" y="130" width="420" height="9" fill="#0d5a0d"/>
+        <line x1="48" y1="200" x2="215" y2="138" stroke="#fff" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.45"/>
+      </svg>`
+    },
+    { caption:'"The Sandlot boys approve. Squints especially." Heat check confirmed.',
+      svg:`<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#1a3a00">
+        <rect x="0" y="0" width="420" height="200" fill="#0d2200"/>
+        <rect x="0" y="148" width="420" height="52" fill="#1a3800"/>
+        <rect x="0" y="0" width="420" height="60" fill="#87CEEB" opacity="0.15"/>
+        <g fill="#c8a07a">
+          <rect x="20" y="100" width="18" height="18" rx="9"/><rect x="55" y="96" width="18" height="18" rx="9"/>
+          <rect x="90" y="102" width="18" height="18" rx="9"/><rect x="125" y="97" width="18" height="18" rx="9"/>
+          <rect x="160" y="103" width="18" height="18" rx="9"/><rect x="195" y="98" width="18" height="18" rx="9"/>
+          <rect x="230" y="101" width="18" height="18" rx="9"/><rect x="265" y="96" width="18" height="18" rx="9"/>
+          <rect x="300" y="102" width="18" height="18" rx="9"/>
+        </g>
+        <g stroke="#c8a07a" stroke-width="4" stroke-linecap="square">
+          <line x1="29" y1="98" x2="20" y2="82"/><line x1="29" y1="98" x2="38" y2="82"/>
+          <line x1="64" y1="94" x2="55" y2="78"/><line x1="64" y1="94" x2="73" y2="78"/>
+          <line x1="99" y1="100" x2="90" y2="84"/><line x1="99" y1="100" x2="108" y2="84"/>
+          <line x1="169" y1="101" x2="160" y2="85"/><line x1="169" y1="101" x2="178" y2="85"/>
+          <line x1="204" y1="96" x2="195" y2="80"/><line x1="204" y1="96" x2="213" y2="80"/>
+          <line x1="274" y1="94" x2="265" y2="78"/><line x1="274" y1="94" x2="283" y2="78"/>
+        </g>
+        <rect x="80" y="14" width="260" height="42" fill="#000" rx="3" opacity="0.8"/>
+        <text x="210" y="30" text-anchor="middle" font-family="monospace" font-size="8" fill="#ffdd00">"You're killin' me, Smalls...</text>
+        <text x="210" y="46" text-anchor="middle" font-family="monospace" font-size="8" fill="#ffdd00">with that heat check."</text>
+      </svg>`
+    }
+  ],
+
+  perfect: [
+    { caption:'"The only thing as beautiful as Wendy Peffercorn is your perfect score."',
+      svg:`<svg viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#5DADE2">
+        <rect x="0" y="0" width="420" height="240" fill="#5DADE2"/>
+        <rect x="0" y="0" width="420" height="80" fill="#85C1E9"/>
+        <ellipse cx="80" cy="30" rx="35" ry="16" fill="#fff" opacity="0.85"/>
+        <ellipse cx="105" cy="24" rx="25" ry="14" fill="#fff" opacity="0.85"/>
+        <ellipse cx="60" cy="26" rx="22" ry="12" fill="#fff" opacity="0.85"/>
+        <ellipse cx="320" cy="40" rx="30" ry="14" fill="#fff" opacity="0.75"/>
+        <ellipse cx="344" cy="35" rx="22" ry="12" fill="#fff" opacity="0.75"/>
+        <rect x="0" y="170" width="420" height="70" fill="#1A8FC1"/>
+        <rect x="0" y="168" width="420" height="8" fill="#2EADD4"/>
+        <rect x="0" y="178" width="420" height="3" fill="#FFD700" opacity="0.4"/>
+        <rect x="0" y="190" width="420" height="3" fill="#FFD700" opacity="0.4"/>
+        <rect x="0" y="202" width="420" height="3" fill="#FFD700" opacity="0.4"/>
+        <rect x="0" y="158" width="420" height="14" fill="#E8D5A3"/>
+        <g stroke="#7DD4F0" stroke-width="1.5" opacity="0.5">
+          <line x1="20" y1="182" x2="60" y2="182"/><line x1="80" y1="188" x2="130" y2="188"/>
+          <line x1="160" y1="184" x2="200" y2="184"/><line x1="240" y1="190" x2="290" y2="190"/>
+          <line x1="320" y1="183" x2="370" y2="183"/><line x1="390" y1="188" x2="420" y2="188"/>
+        </g>
+        <rect x="180" y="90" width="8" height="76" fill="#8B6914"/>
+        <rect x="232" y="90" width="8" height="76" fill="#8B6914"/>
+        <line x1="188" y1="110" x2="232" y2="130" stroke="#7A5A10" stroke-width="4"/>
+        <line x1="188" y1="130" x2="232" y2="110" stroke="#7A5A10" stroke-width="4"/>
+        <rect x="168" y="82" width="84" height="12" fill="#A07820" rx="2"/>
+        <rect x="172" y="54" width="76" height="32" fill="#B88A28" rx="2"/>
+        <rect x="168" y="82" width="10" height="6" fill="#8B6914"/>
+        <rect x="242" y="82" width="10" height="6" fill="#8B6914"/>
+        <rect x="172" y="148" width="76" height="8" fill="#8B6914" rx="2"/>
+        <rect x="194" y="72" width="32" height="26" fill="#CC0000"/>
+        <rect x="196" y="74" width="28" height="4" fill="#AA0000"/>
+        <rect x="196" y="96" width="10" height="20" fill="#D4A07A"/>
+        <rect x="214" y="96" width="10" height="20" fill="#D4A07A"/>
+        <rect x="193" y="114" width="14" height="5" fill="#CC0000"/>
+        <rect x="213" y="114" width="14" height="5" fill="#CC0000"/>
+        <rect x="172" y="78" width="22" height="8" fill="#D4A07A"/>
+        <rect x="226" y="78" width="22" height="8" fill="#D4A07A"/>
+        <rect x="198" y="48" width="24" height="26" fill="#D4A07A" rx="2"/>
+        <rect x="196" y="44" width="28" height="10" fill="#2C1A00"/>
+        <rect x="194" y="48" width="6" height="20" fill="#2C1A00"/>
+        <rect x="220" y="48" width="6" height="20" fill="#2C1A00"/>
+        <rect x="199" y="56" width="10" height="7" fill="#111" rx="2"/>
+        <rect x="211" y="56" width="10" height="7" fill="#111" rx="2"/>
+        <rect x="209" y="58" width="4" height="3" fill="#333"/>
+        <rect x="208" y="64" width="4" height="4" fill="#C8905A"/>
+        <rect x="204" y="68" width="12" height="3" fill="#AA6644" rx="1"/>
+        <rect x="207" y="63" width="6" height="3" fill="#fff" opacity="0.7"/>
+        <rect x="206" y="72" width="8" height="2" fill="#FFD700"/>
+        <rect x="209" y="74" width="2" height="3" fill="#FFD700"/>
+        <g stroke="#FFD700" stroke-width="1.5" opacity="0.35">
+          <line x1="370" y1="20" x2="350" y2="50"/><line x1="370" y1="20" x2="360" y2="55"/>
+          <line x1="370" y1="20" x2="395" y2="48"/><line x1="370" y1="20" x2="400" y2="38"/>
+          <line x1="370" y1="20" x2="390" y2="15"/><line x1="370" y1="20" x2="380" y2="5"/>
+        </g>
+        <circle cx="370" cy="20" r="14" fill="#FFD700" opacity="0.8"/>
+        <g fill="#c8a07a" opacity="0.5">
+          <rect x="30" y="152" width="10" height="10" rx="5"/><rect x="50" y="150" width="10" height="10" rx="5"/>
+          <rect x="70" y="153" width="10" height="10" rx="5"/><rect x="340" y="151" width="10" height="10" rx="5"/>
+          <rect x="360" y="154" width="10" height="10" rx="5"/><rect x="380" y="150" width="10" height="10" rx="5"/>
+        </g>
+        <rect x="8" y="8" width="310" height="36" fill="#000" rx="3" opacity="0.72"/>
+        <text x="163" y="22" text-anchor="middle" font-family="monospace" font-size="8" fill="#FFD700">"The only thing as beautiful as</text>
+        <text x="163" y="37" text-anchor="middle" font-family="monospace" font-size="8" fill="#FFD700">Wendy Peffercorn is your perfect score."</text>
+      </svg>`
+    },
+    { caption:'"SHOW ME THE PERFECT SCORE!" — Jerry has entered the building.',
+      svg:`<svg viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0d0d1f">
+        <rect x="0" y="0" width="420" height="240" fill="#0d0d1f"/>
+        <rect x="0" y="185" width="420" height="55" fill="#1a1210"/>
+        <rect x="0" y="0" width="420" height="188" fill="#141428"/>
+        <rect x="0" y="80" width="420" height="6" fill="#1c1c38"/>
+        <rect x="280" y="20" width="120" height="90" fill="#000820"/>
+        <rect x="282" y="22" width="116" height="86" fill="#000c28"/>
+        <g fill="#FFD700" opacity="0.6">
+          <rect x="292" y="32" width="2" height="2"/><rect x="302" y="28" width="2" height="2"/>
+          <rect x="316" y="38" width="2" height="2"/><rect x="328" y="30" width="2" height="2"/>
+          <rect x="338" y="44" width="2" height="2"/><rect x="350" y="34" width="2" height="2"/>
+          <rect x="362" y="40" width="2" height="2"/><rect x="374" y="26" width="2" height="2"/>
+          <rect x="385" y="50" width="2" height="2"/><rect x="292" y="58" width="2" height="2"/>
+          <rect x="310" y="66" width="2" height="2"/><rect x="330" y="54" width="2" height="2"/>
+          <rect x="355" y="62" width="2" height="2"/><rect x="375" y="70" width="2" height="2"/>
+          <rect x="388" y="56" width="2" height="2"/>
+        </g>
+        <g fill="#4488ff" opacity="0.4">
+          <rect x="298" y="42" width="2" height="2"/><rect x="320" y="50" width="2" height="2"/>
+          <rect x="344" y="36" width="2" height="2"/><rect x="368" y="58" width="2" height="2"/>
+          <rect x="395" y="44" width="2" height="2"/>
+        </g>
+        <rect x="280" y="20" width="120" height="90" fill="none" stroke="#2a2a44" stroke-width="4"/>
+        <line x1="340" y1="20" x2="340" y2="110" stroke="#2a2a44" stroke-width="3"/>
+        <line x1="280" y1="65" x2="400" y2="65" stroke="#2a2a44" stroke-width="3"/>
+        <rect x="20" y="162" width="260" height="28" fill="#3a2810" rx="2"/>
+        <rect x="20" y="158" width="260" height="8" fill="#4a3418" rx="2"/>
+        <rect x="30" y="188" width="12" height="24" fill="#3a2810"/>
+        <rect x="248" y="188" width="12" height="24" fill="#3a2810"/>
+        <rect x="30" y="150" width="60" height="10" fill="#f0ead8" opacity="0.8" rx="1"/>
+        <rect x="38" y="145" width="55" height="10" fill="#ede6d0" opacity="0.7" rx="1"/>
+        <rect x="200" y="148" width="18" height="14" fill="#fff" rx="2"/>
+        <rect x="216" y="152" width="6" height="8" fill="none" stroke="#ccc" stroke-width="2"/>
+        <g transform="translate(55,50)">
+          <rect x="12" y="52" width="52" height="60" fill="#1a2a5a"/>
+          <rect x="28" y="52" width="20" height="14" fill="#fff"/>
+          <rect x="34" y="56" width="8" height="44" fill="#cc2200"/>
+          <polygon points="34,56 42,56 38,52" fill="#cc2200"/>
+          <polygon points="12,52 28,52 20,70" fill="#152248"/>
+          <polygon points="64,52 48,52 56,70" fill="#152248"/>
+          <rect x="20" y="20" width="36" height="34" fill="#D4A07A" rx="2"/>
+          <rect x="18" y="14" width="40" height="12" fill="#3a2800"/>
+          <rect x="20" y="20" width="36" height="6" fill="#4a3400"/>
+          <rect x="24" y="28" width="10" height="8" fill="#fff"/>
+          <rect x="42" y="28" width="10" height="8" fill="#fff"/>
+          <rect x="27" y="29" width="5" height="6" fill="#2a1800"/>
+          <rect x="45" y="29" width="5" height="6" fill="#2a1800"/>
+          <rect x="23" y="25" width="12" height="3" fill="#3a2800"/>
+          <rect x="41" y="25" width="12" height="3" fill="#3a2800"/>
+          <rect x="26" y="42" width="24" height="10" fill="#8B2000" rx="2"/>
+          <rect x="28" y="44" width="20" height="6" fill="#CC3300"/>
+          <rect x="29" y="44" width="5" height="4" fill="#fff"/>
+          <rect x="36" y="44" width="5" height="4" fill="#fff"/>
+          <rect x="43" y="44" width="5" height="4" fill="#fff"/>
+          <rect x="64" y="56" width="38" height="10" fill="#1a2a5a"/>
+          <rect x="100" y="50" width="12" height="22" fill="#D4A07A"/>
+          <rect x="110" y="44" width="16" height="32" fill="#222" rx="3"/>
+          <rect x="112" y="46" width="12" height="18" fill="#334" rx="1"/>
+          <rect x="113" y="66" width="4" height="3" fill="#555" rx="1"/>
+          <rect x="119" y="66" width="4" height="3" fill="#555" rx="1"/>
+          <rect x="113" y="71" width="4" height="3" fill="#555" rx="1"/>
+          <rect x="119" y="71" width="4" height="3" fill="#555" rx="1"/>
+          <g stroke="#00ff80" stroke-width="1" opacity="0.6">
+            <path d="M130 48 Q140 44 150 48" fill="none"/>
+            <path d="M130 44 Q144 38 158 44" fill="none"/>
+            <path d="M130 40 Q148 32 166 40" fill="none"/>
+          </g>
+          <rect x="-30" y="60" width="44" height="10" fill="#1a2a5a"/>
+          <rect x="-40" y="56" width="12" height="18" fill="#D4A07A"/>
+          <g fill="#7DD4F0" opacity="0.7">
+            <rect x="14" y="18" width="2" height="4" rx="1"/>
+            <rect x="62" y="16" width="2" height="4" rx="1"/>
+          </g>
+        </g>
+        <rect x="168" y="30" width="230" height="62" fill="#ffdd00" rx="4"/>
+        <rect x="171" y="33" width="224" height="56" fill="#ffee44" rx="3"/>
+        <polygon points="168,72 146,90 182,72" fill="#ffdd00"/>
+        <text x="283" y="55" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11" fill="#8B0000">SHOW ME THE</text>
+        <text x="283" y="73" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="12" fill="#8B0000">PERFECT SCORE!</text>
+        <g stroke="#ffdd00" stroke-width="1" opacity="0.12">
+          <line x1="0" y1="80" x2="58" y2="100"/><line x1="0" y1="100" x2="53" y2="115"/>
+          <line x1="0" y1="120" x2="56" y2="128"/>
+        </g>
+      </svg>`
+    },
+    { caption:'"He\'s got the nuts. And he played it perfectly." — You, today.',
+      svg:`<svg viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0a0805">
+        <defs>
+          <radialGradient id="tl" cx="50%" cy="10%" r="55%">
+            <stop offset="0%" stop-color="#ffffcc" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect x="0" y="0" width="420" height="240" fill="#0a0805"/>
+        <rect x="0" y="0" width="420" height="30" fill="#080603"/>
+        <rect x="185" y="0" width="50" height="4" fill="#333"/>
+        <rect x="196" y="0" width="28" height="40" fill="#444" rx="2"/>
+        <ellipse cx="210" cy="42" rx="40" ry="12" fill="#FFD700" opacity="0.9"/>
+        <ellipse cx="210" cy="148" rx="110" ry="60" fill="#6B4A00" opacity="0.25"/>
+        <ellipse cx="210" cy="148" rx="175" ry="75" fill="#1a3a1a"/>
+        <ellipse cx="210" cy="148" rx="168" ry="68" fill="#0f2a0f"/>
+        <ellipse cx="210" cy="148" rx="160" ry="62" fill="#145214"/>
+        <g stroke="#1a6a1a" stroke-width="0.5" opacity="0.3">
+          <ellipse cx="210" cy="148" rx="140" ry="52"/>
+          <ellipse cx="210" cy="148" rx="120" ry="44"/>
+          <ellipse cx="210" cy="148" rx="100" ry="36"/>
+        </g>
+        <ellipse cx="210" cy="148" rx="175" ry="75" fill="none" stroke="#8B4513" stroke-width="8"/>
+        <ellipse cx="210" cy="148" rx="175" ry="75" fill="none" stroke="#6B3410" stroke-width="3"/>
+        <ellipse cx="210" cy="140" rx="28" ry="10" fill="#1a4a1a"/>
+        <rect x="186" y="122" width="48" height="8" fill="#CC0000" rx="2"/>
+        <rect x="188" y="116" width="44" height="8" fill="#fff" rx="2"/>
+        <rect x="190" y="110" width="40" height="8" fill="#CC0000" rx="2"/>
+        <rect x="192" y="104" width="36" height="8" fill="#FFD700" rx="2"/>
+        <rect x="194" y="98" width="32" height="8" fill="#CC0000" rx="2"/>
+        <g transform="translate(128,52)">
+          <rect x="-4" y="74" width="10" height="60" fill="#333"/>
+          <rect x="-8" y="74" width="20" height="8" fill="#333" rx="2"/>
+          <rect x="10" y="54" width="40" height="52" fill="#2a3a2a"/>
+          <rect x="26" y="54" width="12" height="8" fill="#1a2a1a"/>
+          <rect x="14" y="24" width="32" height="32" fill="#C8905A" rx="2"/>
+          <rect x="12" y="18" width="36" height="12" fill="#2a1a00"/>
+          <rect x="18" y="32" width="9" height="6" fill="#fff"/><rect x="33" y="32" width="9" height="6" fill="#fff"/>
+          <rect x="20" y="33" width="5" height="5" fill="#1a1000"/><rect x="35" y="33" width="5" height="5" fill="#1a1000"/>
+          <rect x="20" y="46" width="20" height="3" fill="#8B4513"/>
+          <rect x="22" y="47" width="18" height="2" fill="#AA6633" rx="1"/>
+          <rect x="38" y="45" width="4" height="3" fill="#AA6633" rx="1"/>
+          <rect x="46" y="64" width="36" height="9" fill="#C8905A"/>
+          <rect x="80" y="62" width="14" height="13" fill="#C8905A" rx="2"/>
+          <rect x="76" y="72" width="18" height="26" fill="#fff" rx="2"/>
+          <rect x="78" y="74" width="14" height="22" fill="#CC0000"/>
+          <text x="85" y="89" text-anchor="middle" font-family="monospace" font-size="9" fill="#fff">A</text>
+          <rect x="96" y="74" width="18" height="26" fill="#fff" rx="2"/>
+          <rect x="98" y="76" width="14" height="22" fill="#CC0000"/>
+          <text x="105" y="91" text-anchor="middle" font-family="monospace" font-size="9" fill="#fff">A</text>
+          <rect x="-28" y="70" width="40" height="9" fill="#2a3a2a"/>
+          <rect x="-32" y="68" width="14" height="13" fill="#C8905A" rx="2"/>
+        </g>
+        <g transform="translate(18,110)" opacity="0.7">
+          <rect x="6" y="0" width="18" height="18" fill="#c8a07a" rx="9"/>
+          <rect x="2" y="16" width="26" height="20" fill="#334"/>
+          <rect x="34" y="6" width="12" height="16" fill="#fff" rx="1" opacity="0.6"/>
+          <rect x="48" y="6" width="12" height="16" fill="#fff" rx="1" opacity="0.6"/>
+        </g>
+        <g transform="translate(338,110)" opacity="0.7">
+          <rect x="6" y="0" width="18" height="18" fill="#c8a07a" rx="9"/>
+          <rect x="2" y="16" width="26" height="20" fill="#553"/>
+          <rect x="-28" y="6" width="12" height="16" fill="#fff" rx="1" opacity="0.6"/>
+          <rect x="-14" y="6" width="12" height="16" fill="#fff" rx="1" opacity="0.6"/>
+        </g>
+        <rect x="8" y="8" width="222" height="38" fill="#000" rx="3" opacity="0.85"/>
+        <rect x="10" y="10" width="218" height="34" fill="#0a0805" rx="2"/>
+        <rect x="10" y="10" width="4" height="34" fill="#FFD700"/>
+        <text x="24" y="24" font-family="monospace" font-size="8" fill="#FFD700">"He's got the nuts.</text>
+        <text x="24" y="39" font-family="monospace" font-size="8" fill="#cc9900">And he played it perfectly."</text>
+        <g stroke="#888" stroke-width="1" fill="none" opacity="0.3">
+          <path d="M360 105 Q364 95 360 85 Q356 75 360 65"/>
+          <path d="M366 108 Q372 96 368 84 Q364 72 370 60"/>
+        </g>
+        <rect x="352" y="104" width="20" height="5" fill="#555" rx="2" opacity="0.6"/>
+      </svg>`
+    }
+  ]
+};
+
+// ─── HELPERS ────────────────────────────────────────────────
+function getScene(score){
+  const pool = score<=3?SCENES.disaster : score<=5?SCENES.mediocre : score<=7?SCENES.decent : score<=9?SCENES.strong : SCENES.perfect;
+  return pool[WEEK_NUM % pool.length];
+}
+function getBadge(score){
+  if(score===10) return {label:'🏆 TRIVIA GOAT',       color:'#ffdd00',border:'#886600',bg:'#1a1200'};
+  if(score>=8)   return {label:'🔥 HEAT CHECK',         color:'#ff8800',border:'#884400',bg:'#1a0800'};
+  if(score>=6)   return {label:'📋 SOLID EFFORT',       color:'#00ccff',border:'#006688',bg:'#001122'};
+  if(score>=4)   return {label:'🥄 PARTICIPATION AWARD',color:'#888',   border:'#444',   bg:'#111'   };
+  return                {label:'🚽 NEEDS WORK',         color:'#ff4444',border:'#880000',bg:'#1a0000'};
+}
+function bannerClass(s){ return s<=3?'banner-disaster':s<=5?'banner-bad':s<=7?'banner-ok':s<=9?'banner-good':'banner-perfect'; }
+function bannerText(s){
+  if(s<=3)  return '★ GAME OVER ★';
+  if(s<=5)  return '★ FUMBLE! ★';
+  if(s<=7)  return '★ FIRST DOWN! ★';
+  if(s<=9)  return '★ TOUCHDOWN! ★';
+  return '★★ PERFECT GAME!! ★★';
+}
+function resultMsg(s){
+  if(s<=3)  return 'INSERT COIN AND TRY AGAIN TOMORROW.';
+  if(s<=5)  return 'YOU LEFT POINTS ON THE FIELD.';
+  if(s<=7)  return 'NOT BAD. KEEP DRIVING.';
+  if(s<=9)  return 'SO CLOSE TO PERFECTION.';
+  return 'UNDEFEATED. LEGENDARY STATUS.';
+}
+function shareText(score, streak){
+  const dt = today.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const dots = answers.map((a,i)=>a===questions[i].answer?'🟩':'🟥').join('');
+  const {label} = getBadge(score);
+  const sl = streak>1 ? `🔥 ${streak}-day streak!\n` : '';
+  if(score===10) return `${label} — Daily10 (${dt})\n${dots}\n${sl}10/10. Undefeated.\ndaily10.net  #Daily10 #Perfect10`;
+  if(score>=8)   return `${label} — Daily10 (${dt})\n${dots}\n${sl}${score}/10. Can you beat it?\ndaily10.net  #Daily10`;
+  if(score>=5)   return `${label} — Daily10 (${dt})\n${dots}\n${sl}${score}/10. Some were TOUGH.\ndaily10.net  #Daily10`;
+  return               `${label} — Daily10 (${dt})\n${dots}\n${score}/10. Hard day.\ndaily10.net  #Daily10`;
+}
+
+// ─── QUIZ STATE ─────────────────────────────────────────────
+let questions=[], current=0, answers=[], answered=false;
+
+function dotsHtml(){
+  return `<span class="dots-label">PROGRESS:</span>`+Array.from({length:10},(_,i)=>{
+    let c='dot';
+    if(i<answers.length) c+=answers[i]===questions[i].answer?' correct':' wrong';
+    else if(i===current) c+=' active';
+    return `<div class="${c}"></div>`;
+  }).join('');
+}
+
+function render(){
+  if(current>=questions.length){ showResults(); return; }
+  const q=questions[current];
+  const pct=Math.round((current/questions.length)*100);
+  document.getElementById('app').innerHTML=`
+    <div class="dots-row">${dotsHtml()}</div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-label">▶ QUESTION ${current+1} OF ${questions.length}</div>
+    </div>
+    <div class="card">
+      <div class="category">// ${q.category} //</div>
+      <div class="question">${q.question}</div>
+      <div class="options">${q.options.map((o,i)=>`
+        <button class="opt" id="o${i}" onclick="pick(${i})">
+          <span class="opt-letter">${'ABCD'[i]}</span>
+          <span>${o.replace(/^[A-D]\.\s*/,'')}</span>
+        </button>`).join('')}
+      </div>
+      <div class="explanation" id="exp">► ${q.explanation}</div>
+    </div>
+    <div class="nav"><button class="btn-next" id="nxt" disabled onclick="next()">${current===9?'FINAL SCORE ►':'NEXT ►'}</button></div>
+  `;
+  answered=false;
+}
+
+function pick(idx){
+  if(answered) return;
+  answered=true; answers.push(idx);
+  const q=questions[current];
+  for(let i=0;i<4;i++){
+    const b=document.getElementById('o'+i);
+    b.disabled=true;
+    if(i===q.answer) b.classList.add('correct');
+    else if(i===idx) b.classList.add('wrong');
+  }
+  document.getElementById('exp').style.display='block';
+  document.getElementById('nxt').disabled=false;
+}
+function next(){ current++; render(); }
+
+// ─── RESULTS ────────────────────────────────────────────────
+function showResults(){
+  const score = answers.filter((a,i)=>a===questions[i].answer).length;
+  const scene  = getScene(score);
+  const badge  = getBadge(score);
+
+  // streak calc
+  const sd = getStreak();
+  let newStreak = 1;
+  const alreadyPlayed = sd.lastDate === DATE_KEY;
+  if(alreadyPlayed){
+    newStreak = sd.count;
+  } else if(sd.lastDate === yest()){
+    newStreak = sd.count + 1;
+    saveStreak({count:newStreak, lastDate:DATE_KEY});
+  } else {
+    newStreak = 1;
+    saveStreak({count:1, lastDate:DATE_KEY});
+  }
+  refreshStreakDisplay();
+
+  const txt = shareText(score, newStreak);
+  const streakHtml = newStreak > 1
+    ? `<div class="streak-box-big"><div class="streak-num">🔥${newStreak}</div><div class="streak-txt">DAY STREAK — DON'T BREAK IT!</div></div>`
+    : `<div class="streak-box-big"><div class="streak-num">1</div><div class="streak-txt">FIRST DAY — START YOUR STREAK!</div></div>`;
+
+  document.getElementById('app').innerHTML=`
+    <div class="results">
+      <div class="results-banner ${bannerClass(score)}">${bannerText(score)}</div>
+      <div class="scene-stage">${scene.svg}<div class="scene-caption">${scene.caption}</div></div>
+      <div style="margin-bottom:1rem">
+        <div class="score-box">
+          <div class="score-big">${score}<span class="score-denom">/10</span></div>
+          <div class="score-lbl">TODAY'S SCORE</div>
+        </div>
+      </div>
+      <div class="title-badge" style="color:${badge.color};border-color:${badge.border};background:${badge.bg}">${badge.label}</div>
+      <div class="result-sub">${resultMsg(score)}</div>
+      <div class="streak-section">${streakHtml}</div>
+      <div class="share-box">
+        <div class="share-ttl">▶ SHARE YOUR SCORE</div>
+        <div class="share-copy" id="stxt">${txt}</div>
+        <div class="share-btns">
+          <button class="btn-x"   onclick="shareX()">𝕏 POST</button>
+          <button class="btn-sms" onclick="shareSMS()">💬 TEXT</button>
+          <button class="btn-cp"  onclick="doCopy()">COPY</button>
+        </div>
+      </div>
+      <button class="btn-review" onclick="showReview()">◄ REVIEW ANSWERS ►</button>
+      <div class="next-lbl">▼ NEW QUIZ DROPS TOMORROW AT 11AM ET ▼</div>
+    </div>
+  `;
+}
+
+function doCopy(){
+  navigator.clipboard.writeText(document.getElementById('stxt').textContent).then(()=>{
+    const b=document.querySelector('.btn-cp');
+    b.textContent='COPIED!'; setTimeout(()=>b.textContent='COPY',2000);
+  });
+}
+function shareX(){ window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(document.getElementById('stxt').textContent),'_blank'); }
+function shareSMS(){ window.location.href='sms:?body='+encodeURIComponent(document.getElementById('stxt').textContent); }
+
+function showReview(){
+  const score=answers.filter((a,i)=>a===questions[i].answer).length;
+  document.getElementById('app').innerHTML=`
+    <div class="review-ttl">ANSWER REVIEW — ${score}/10</div>
+    ${questions.map((q,i)=>{
+      const ok=answers[i]===q.answer;
+      return `<div class="r-item">
+        <div class="r-cat">// ${q.category} //</div>
+        <div class="r-q">${q.question}</div>
+        <div class="r-ans" style="color:${ok?'#00ff80':'#ff4444'}">${ok?'✓ CORRECT:':'✗ YOU SAID:'} ${(q.options[answers[i]]||'—').replace(/^[A-D]\.\s*/,'')}</div>
+        ${!ok?`<div class="r-ok">✓ ANSWER: ${q.options[q.answer].replace(/^[A-D]\.\s*/,'')}</div>`:''}
+        <div class="r-exp">${q.explanation}</div>
+      </div>`;
+    }).join('')}
+    <div class="next-lbl" style="margin-top:1rem;text-align:center">▼ NEW QUIZ DROPS TOMORROW AT 11AM ET ▼</div>
+  `;
+}
+
+// ─── LOAD QUIZ ──────────────────────────────────────────────
+async function loadQuiz(){
+  const cached=sessionStorage.getItem('d10_'+DATE_KEY);
+  if(cached){ try{ questions=JSON.parse(cached); render(); return; }catch(e){} }
+
+  const prompt=`Generate exactly 10 trivia questions for a daily trivia quiz (date: ${DATE_KEY}).
+Target: US males 18-45. Fun, challenging, and a little educational.
+Mix: NFL/NBA/MLB/college sports, classic and modern movies, TV shows, US history (no current politics/politicians), pop culture, music, science, geography, entertainment.
+NO current politics, NO politicians by name, NO religion, NO controversy.
+Difficulty: 3 easy, 4 medium, 3 hard. Each question on a distinct topic.
+Return ONLY a valid JSON array, no markdown, no backticks, nothing else:
+[{"category":"Sports","question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"..."},...]
+answer is 0-indexed (0=A,1=B,2=C,3=D). Make wrong answers plausible.`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2500,messages:[{role:'user',content:prompt}]})
+    });
+    if(!res.ok) throw new Error('API '+res.status);
+    const data=await res.json();
+    const raw=data.content.find(b=>b.type==='text')?.text||'';
+    const clean=raw.replace(/```json|```/g,'').trim();
+    questions=JSON.parse(clean.slice(clean.indexOf('['),clean.lastIndexOf(']')+1));
+    sessionStorage.setItem('d10_'+DATE_KEY,JSON.stringify(questions));
+    render();
+  }catch(e){
+    document.getElementById('app').innerHTML=`<div class="error">⚠ QUIZ LOAD FAILED<br><br>REFRESH TO TRY AGAIN<br><br><span style="font-size:7px;color:#444">${e.message}</span></div>`;
+  }
+}
+
+loadQuiz();
+</script>
+</body>
+</html>
